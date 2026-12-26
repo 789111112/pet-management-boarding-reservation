@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>工作台 · 宠物寄养平台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-shop">
+<div th:replace="~{frag :: topbar('shop','shop')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('shop','shop')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1>工作台</h1>
+                <div class="sub">
+                    <span th:text="${p.name}"></span> ·
+                    资质已通过 · 今日 <span th:text="${#temporals.format(#temporals.createNow(), 'MM-dd')}"></span>
+                </div>
+            </div>
+            <div class="right">
+                <span class="badge ok">接单中</span>
+                <a class="btn" th:href="@{/shop/sku}">管理价格</a>
+            </div>
+        </div>
+
+        <div class="grid g4">
+            <div class="kpi"><div class="t">待处理预约</div><div class="v" th:text="${#lists.size(pending)}">0</div></div>
+            <div class="kpi"><div class="t">进行中寄养</div><div class="v" th:text="${#lists.size(ongoing)}">0</div></div>
+            <div class="kpi"><div class="t">本月结算</div><div class="v" th:text="'¥' + ${settle}">0</div></div>
+            <div class="kpi"><div class="t">未读消息</div><div class="v" th:text="${unread}">0</div></div>
+        </div>
+
+        <div class="grid g2-73 mt16">
+            <div class="card">
+                <div class="spread" style="margin-bottom:10px">
+                    <h2 style="margin:0">待处理预约</h2>
+                    <a class="btn text" th:href="@{/shop/fulfill}">全部处理</a>
+                </div>
+                <table class="table" th:if="${not #lists.isEmpty(pending)}">
+                    <thead>
+                    <tr><th>订单号</th><th>寄养时间</th><th>天数</th><th class="num">金额</th><th style="width:150px">操作</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${pending}">
+                        <td>
+                            <div th:text="${o.orderNo}"></div>
+                            <div class="tiny muted" th:text="${o.note}"></div>
+                        </td>
+                        <td class="small" th:text="${o.startDate} + ' 至 ' + ${o.endDate}"></td>
+                        <td th:text="${o.days}"></td>
+                        <td class="num price" th:text="'¥' + ${o.total}"></td>
+                        <td>
+                            <form method="post" th:action="@{/shop/fulfill/{no}/accept(no=${o.orderNo})}" style="display:inline;margin:0">
+                                <button class="btn sm primary" type="submit">同意</button>
+                            </form>
+                            <a class="btn sm" th:href="@{/shop/fulfill(orderNo=${o.orderNo})}">处理</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="empty" th:if="${#lists.isEmpty(pending)}">暂无待处理预约，保持关注即可</div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <h2>今日到期</h2>
+                    <div th:each="o : ${due}" class="spread" style="padding:8px 0;border-bottom:1px solid #F5F6F8">
+                        <div>
+                            <div class="small" th:text="${o.orderNo}"></div>
+                            <div class="tiny muted" th:text="${o.startDate} + ' 至 ' + ${o.endDate}"></div>
+                        </div>
+                        <a class="btn sm" th:href="@{/shop/fulfill(orderNo=${o.orderNo})}">查看</a>
+                    </div>
+                    <div class="empty" style="padding:20px 0" th:if="${#lists.isEmpty(due)}">今天没有交接安排</div>
+                </div>
+
+                <div class="card">
+                    <h2>近七日接单趋势</h2>
+                    <div class="row" style="align-items:flex-end;height:120px;gap:8px">
+                        <div th:each="t : ${trend}" style="flex:1;text-align:center">
+                            <div th:style="'height:' + ${t.value * 20 + 6} + 'px;background:#12A59422;border-radius:6px;margin-bottom:4px'"></div>
+                            <div class="tiny muted" th:text="${t.key}"></div>
+                            <div class="tiny" th:text="${t.value}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>消息提醒</h2>
+                    <div class="small" style="line-height:1.9">
+                        <div th:if="${not #lists.isEmpty(pending)}">· 有 <b th:text="${#lists.size(pending)}"></b> 条预约等待确认</div>
+                        <div th:if="${not #lists.isEmpty(due)}">· 今天有 <b th:text="${#lists.size(due)}"></b> 单需要交接</div>
+                        <div>· 保持每日日志更新，有助于提升评分</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

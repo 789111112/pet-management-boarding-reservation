@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>SKU 与接单日历 · 宠物寄养平台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-shop">
+<div th:replace="~{frag :: topbar('shop','sku')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('shop','sku')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1>SKU 与接单日历</h1>
+                <div class="sub">价格与每日上限决定宠主端能否预约，满额日期自动置灰</div>
+            </div>
+            <div class="right"><span class="badge ok">接单中</span></div>
+        </div>
+
+        <div class="grid g2-64">
+            <div>
+                <div class="card">
+                    <h2>服务项目（SKU）</h2>
+                    <table class="table">
+                        <thead><tr><th>名称</th><th>接待类型</th><th>每日上限</th><th class="num">单价</th><th>状态</th><th style="width:120px">操作</th></tr></thead>
+                        <tbody>
+                        <tr th:each="s : ${skus}">
+                            <td>
+                                <b th:text="${s.name}"></b>
+                                <div class="tiny muted" th:text="${s.feature}"></div>
+                            </td>
+                            <td th:text="${s.petType}"></td>
+                            <td th:text="${s.dailyCapacity} + ' 只'"></td>
+                            <td class="num price" th:text="'¥' + ${s.price}"></td>
+                            <td><span class="badge" th:classappend="${s.enabled} ? 'ok' : ''"
+                                      th:text="${s.enabled} ? '已上架' : '已下架'"></span></td>
+                            <td>
+                                <form method="post" th:action="@{/shop/sku/{id}/toggle(id=${s.id})}" style="display:inline;margin:0">
+                                    <button class="btn sm" type="submit" th:text="${s.enabled} ? '下架' : '上架'"></button>
+                                </form>
+                                <a class="btn sm" th:href="@{/shop/sku(skuId=${s.id},month=${month})}">日历</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h2>新建 / 调整服务</h2>
+                    <form method="post" th:action="@{/shop/sku/save}">
+                        <input type="hidden" name="id" th:if="${curSku != null}" th:value="${curSku.id}">
+                        <div class="grid g2">
+                            <div class="field">
+                                <label>服务名称 <span class="req">*</span></label>
+                                <input type="text" name="name" required th:value="${curSku != null} ? ${curSku.name} : ''" placeholder="标准猫房">
+                            </div>
+                            <div class="field">
+                                <label>单价（元/天） <span class="req">*</span></label>
+                                <input type="number" name="price" step="0.01" required th:value="${curSku != null} ? ${curSku.price} : ''">
+                            </div>
+                            <div class="field">
+                                <label>接待类型 <span class="req">*</span></label>
+                                <select name="petType">
+                                    <option value="猫" th:selected="${curSku != null and curSku.petType == '猫'}">猫</option>
+                                    <option value="小型犬" th:selected="${curSku != null and curSku.petType == '小型犬'}">小型犬</option>
+                                    <option value="中大型犬" th:selected="${curSku != null and curSku.petType == '中大型犬'}">中大型犬</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>每日上限 <span class="req">*</span></label>
+                                <input type="number" name="dailyCapacity" min="1" max="20" required
+                                       th:value="${curSku != null} ? ${curSku.dailyCapacity} : 2">
+                            </div>
+                        </div>
+                        <div class="field mt12">
+                            <label>服务说明</label>
+                            <input type="text" name="feature" th:value="${curSku != null} ? ${curSku.feature} : ''" placeholder="含每日清洁与两次陪玩">
+                        </div>
+                        <div class="row mt16" style="justify-content:flex-end">
+                            <button class="btn primary" type="submit">保存</button>
+                        </div>
+                        <div class="tiny muted mt8">保存时会同时更新该 SKU 的每日可接单上限</div>
+                    </form>
+                </div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <div class="spread" style="margin-bottom:10px">
+                        <h2 style="margin:0">接单日历</h2>
+                        <div class="row">
+                            <a class="btn sm" th:href="@{/shop/sku(skuId=${currentSku},month=${month})}">本月</a>
+                            <span class="small" th:text="${month}"></span>
+                        </div>
+                    </div>
+                    <div class="row" style="flex-wrap:wrap;margin-bottom:10px">
+                        <a th:each="s : ${skus}" class="badge" th:classappend="${s.id == currentSku} ? 'role' : ''"
+                           th:href="@{/shop/sku(skuId=${s.id},month=${month})}" th:text="${s.name}"></a>
+                    </div>
+                    <div class="cal">
+                        <div class="hd2">一</div><div class="hd2">二</div><div class="hd2">三</div>
+                        <div class="hd2">四</div><div class="hd2">五</div><div class="hd2">六</div><div class="hd2">日</div>
+                        <th:block th:each="c : ${cells}">
+                            <div th:if="${c.blank}" class="blank"></div>
+                            <div th:unless="${c.blank}" class="day" th:classappend="${c.full} ? 'full'">
+                                <span th:text="${c.day}"></span>
+                                <small th:text="${c.used} + '/' + ${c.cap}"></small>
+                            </div>
+                        </th:block>
+                    </div>
+                    <div class="tiny muted mt8">灰底为已满，宠主端不可选</div>
+                </div>
+
+                <div class="card">
+                    <h2>每日可接单上限</h2>
+                    <form method="post" th:action="@{/shop/sku/calendar}" class="row" style="gap:8px">
+                        <input type="hidden" name="skuId" th:value="${currentSku}">
+                        <input type="hidden" name="month" th:value="${month}">
+                        <input type="number" name="capacity" min="1" max="20"
+                               th:value="${curSku != null} ? ${curSku.dailyCapacity} : 2" style="width:90px">
+                        <button class="btn primary sm" type="submit">批量设置</button>
+                    </form>
+                    <div class="tiny muted mt8">
+                        设置后对该 SKU 的每一天生效；已有订单占用的名额不会被覆盖。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

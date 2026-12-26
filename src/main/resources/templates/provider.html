@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${p.name} + ' · 宠物寄养平台'">服务商详情</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-owner">
+<div th:replace="~{frag :: topbar('owner','home')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('owner','home')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1 th:text="${p.name}">服务商名称</h1>
+                <div class="sub">
+                    <span class="stars">★★★★★</span>
+                    <b th:text="${p.rating}">4.9</b>
+                    <span th:text="'（' + ${p.reviewCount} + ' 条评价）'"></span>
+                    ·
+                    <span th:text="${distText}" title="按你的位置计算的直线距离"></span>
+                    ·
+                    <span th:text="${p.address}"></span>
+                </div>
+            </div>
+            <div class="right">
+                <form method="post" th:action="@{/favorites/{id}/toggle(id=${p.id})}" style="margin:0">
+                    <button class="btn" type="submit" th:text="${fav} ? '已收藏' : '收藏店铺'">收藏</button>
+                </form>
+                <a class="btn" th:href="@{/home}">返回列表</a>
+            </div>
+        </div>
+
+        <div class="grid g4" style="margin-bottom:16px">
+            <div class="pcard"><div class="cover" th:text="${p.coverText}"></div></div>
+            <div class="pcard"><div class="cover" style="background:linear-gradient(135deg,#E8F6F3,#CFF0E9);color:#0F7F73">环境相册 · 客厅</div></div>
+            <div class="pcard"><div class="cover" style="background:linear-gradient(135deg,#EDF0FE,#DCE3FD);color:#3B49C9">环境相册 · 寄养间</div></div>
+            <div class="pcard"><div class="cover" style="background:linear-gradient(135deg,#FFF4E5,#FFE8C7);color:#B26A00">环境相册 · 活动区</div></div>
+        </div>
+
+        <div class="grid g2-64">
+            <div>
+                <div class="card">
+                    <h2>店铺简介</h2>
+                    <p class="small" style="line-height:1.9" th:text="${p.intro}">简介</p>
+                    <div class="row mt12">
+                        <span class="badge" th:text="${p.fosterType}"></span>
+                        <span class="badge" th:text="'每日上限 ' + ${p.dailyLimit} + ' 只'"></span>
+                        <span class="badge" th:text="'平均响应 ' + ${p.responseMin} + ' 分钟'"></span>
+                        <span class="badge ok" th:if="${p.certStatus.name() == 'PASS'}">资质已通过</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>服务与价格</h2>
+                    <table class="table">
+                        <thead>
+                        <tr><th>服务</th><th>接待类型</th><th>每日上限</th><th class="num">单价</th><th style="width:96px"></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${skus}">
+                            <td>
+                                <b th:text="${s.name}">标准猫房</b>
+                                <div class="tiny muted" th:text="${s.feature}"></div>
+                            </td>
+                            <td th:text="${s.petType}"></td>
+                            <td th:text="${s.dailyCapacity} + ' 只/天'"></td>
+                            <td class="num"><span class="price" th:text="'¥' + ${s.price}"></span>/天</td>
+                            <td><a class="btn primary sm" th:href="@{/booking/{id}(id=${s.id})}">立即预约</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h2>用户评价</h2>
+                    <div th:each="r : ${reviews}" style="padding:12px 0;border-bottom:1px solid #F0F2F5">
+                        <div class="spread">
+                            <span class="stars" th:text="${r.stars}"></span>
+                            <span class="tiny muted" th:text="${#temporals.format(r.createdAt, 'yyyy-MM-dd')}"></span>
+                        </div>
+                        <div class="mt8 small" th:text="${r.content}"></div>
+                        <div class="mt8 small" th:if="${r.reply != null}"
+                             style="background:#F7F8FA;border-radius:8px;padding:8px 10px">
+                            <span class="muted">商家回复：</span><span th:text="${r.reply}"></span>
+                        </div>
+                    </div>
+                    <div class="empty" th:if="${#lists.isEmpty(reviews)}">暂无评价</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <div class="spread" style="margin-bottom:10px">
+                        <h2 style="margin:0">可预约日历</h2>
+                        <div class="row">
+                            <a class="btn sm" th:href="@{/providers/{id}(id=${p.id},skuId=${currentSku},month=${prevMonth})}">‹</a>
+                            <span class="small" th:text="${month}"></span>
+                            <a class="btn sm" th:href="@{/providers/{id}(id=${p.id},skuId=${currentSku},month=${nextMonth})}">›</a>
+                        </div>
+                    </div>
+                    <div class="row" style="flex-wrap:wrap;margin-bottom:10px">
+                        <a th:each="s : ${skus}" class="badge" th:classappend="${s.id == currentSku} ? 'role' : ''"
+                           th:href="@{/providers/{id}(id=${p.id},skuId=${s.id},month=${month})}" th:text="${s.name}"></a>
+                    </div>
+                    <div class="cal">
+                        <div class="hd2">一</div><div class="hd2">二</div><div class="hd2">三</div>
+                        <div class="hd2">四</div><div class="hd2">五</div><div class="hd2">六</div><div class="hd2">日</div>
+                        <th:block th:each="c : ${cells}">
+                            <div th:if="${c.blank}" class="blank"></div>
+                            <div th:unless="${c.blank}" class="day" th:classappend="${c.full} ? 'full'">
+                                <span th:text="${c.day}"></span>
+                                <small th:text="${c.used} + '/' + ${c.cap}"></small>
+                            </div>
+                        </th:block>
+                    </div>
+                    <div class="tiny muted mt8">灰底为已约满日期，不可选择</div>
+                </div>
+
+                <div class="card">
+                    <h2>店铺信息</h2>
+                    <table class="table">
+                        <tr><td class="muted" style="width:80px">寄养方式</td><td th:text="${p.fosterType}"></td></tr>
+                        <tr><td class="muted">每日上限</td><td th:text="${p.dailyLimit} + ' 只'"></td></tr>
+                        <tr><td class="muted">响应时间</td><td th:text="'平均 ' + ${p.responseMin} + ' 分钟'"></td></tr>
+                        <tr><td class="muted">联系人</td><td th:text="${p.contact} + ' ' + ${p.phone}"></td></tr>
+                        <tr><td class="muted">地址</td><td th:text="${p.address}"></td></tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h2>资质材料</h2>
+                    <div th:each="l : ${licences}" class="spread" style="padding:7px 0;border-bottom:1px solid #F5F6F8">
+                        <span class="small" th:text="${l.name}"></span>
+                        <span class="badge" th:classappend="${l.status.badge}" th:text="${l.status.label}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

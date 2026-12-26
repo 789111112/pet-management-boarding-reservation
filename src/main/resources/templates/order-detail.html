@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'订单 ' + ${o.orderNo}">订单详情</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-owner">
+<div th:replace="~{frag :: topbar('owner','orders')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('owner','orders')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1 style="display:flex;align-items:center;gap:10px">
+                    <span>订单详情</span>
+                    <span class="badge" th:classappend="${o.statusBadge}" th:text="${o.statusLabel}"></span>
+                </h1>
+                <div class="sub" th:text="'订单号 ' + ${o.orderNo} + ' · 下单于 ' + ${#temporals.format(o.createdAt, 'yyyy-MM-dd HH:mm')}"></div>
+            </div>
+            <div class="right"><a class="btn" th:href="@{/orders}">返回列表</a></div>
+        </div>
+
+        <div class="card">
+            <div class="grid g4">
+                <div>
+                    <div class="tiny muted">服务商</div>
+                    <div class="small mt8"><b th:text="${p.name}"></b></div>
+                    <div class="tiny muted mt8" th:text="${p.address}"></div>
+                </div>
+                <div>
+                    <div class="tiny muted">寄养时间</div>
+                    <div class="small mt8" th:text="${o.startDate} + ' 至 ' + ${o.endDate}"></div>
+                    <div class="tiny muted mt8" th:text="${o.days} + ' 天'"></div>
+                </div>
+                <div>
+                    <div class="tiny muted">宠物</div>
+                    <div class="small mt8" th:text="${pet != null} ? ${pet.name} + '（' + ${pet.breed} + '）' : '—'"></div>
+                    <div class="tiny muted mt8" th:text="${pet != null} ? '忌口：' + ${pet.taboo} : ''"></div>
+                </div>
+                <div>
+                    <div class="tiny muted">金额</div>
+                    <div class="price mt8" style="font-size:20px" th:text="'¥' + ${o.total}"></div>
+                    <div class="tiny muted mt8" th:text="${o.days} + ' 天 × ¥' + ${o.unitPrice}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid g2-64 mt16">
+            <div class="card">
+                <h2>寄养日志</h2>
+                <div class="tl" th:if="${not #lists.isEmpty(logs)}">
+                    <div class="it" th:each="lg : ${logs}">
+                        <div class="d" th:text="${lg.logDate} + ' · ' + ${#temporals.format(lg.createdAt, 'HH:mm')}"></div>
+                        <div class="c" th:text="${lg.content}"></div>
+                        <div class="row mt8" th:if="${lg.images != null}">
+                            <th:block th:each="im : ${lg.imageList}">
+                                <a th:href="@{${im}}" target="_blank">
+                                    <img th:src="@{${im}}" style="width:88px;height:88px;object-fit:cover;border-radius:8px">
+                                </a>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+                <div class="empty" th:if="${#lists.isEmpty(logs)}">服务商还没有填写寄养日志</div>
+            </div>
+
+            <div>
+                <div class="card">
+                    <h2>可执行操作</h2>
+                    <div class="small muted" th:if="${o.status.name() == 'PENDING_CONFIRM'}">等待服务商确认接单，确认后即可支付。</div>
+                    <div class="small muted" th:if="${o.status.name() == 'PENDING_PAY'}">服务商已接单，请在 24 小时内完成支付。</div>
+                    <div class="small muted" th:if="${o.status.name() == 'ONGOING'}">寄养进行中，可随时查看每日日志。</div>
+                    <div class="small muted" th:if="${o.status.name() == 'COMPLETED'}" th:text="'已完成，' + ${deadline} + ' 前可评价或申请售后'"></div>
+                    <div class="small muted" th:if="${o.status.name() == 'REJECTED'}" th:text="'拒绝原因：' + ${o.rejectReason}"></div>
+                    <div class="small muted" th:if="${o.status.name() == 'AFTERSALE'}" th:text="'售后申请：' + ${o.aftersaleReason}"></div>
+
+                    <div class="row mt12" style="flex-wrap:wrap">
+                        <form method="post" th:action="@{/orders/{no}/pay(no=${o.orderNo})}" style="margin:0"
+                              th:if="${o.status.name() == 'PENDING_PAY'}">
+                            <button class="btn primary" type="submit">去支付 ¥ <span th:text="${o.total}"></span></button>
+                        </form>
+                        <form method="post" th:action="@{/orders/{no}/cancel(no=${o.orderNo})}" style="margin:0"
+                              th:if="${o.status.name() == 'PENDING_CONFIRM' or o.status.name() == 'PENDING_PAY'}"
+                              onsubmit="return confirm('确认取消该订单？')">
+                            <button class="btn danger" type="submit">取消订单</button>
+                        </form>
+                        <a class="btn" th:href="@{/providers/{id}(id=${p.id})}" th:if="${o.status.name() == 'REJECTED'}">去选其他服务商</a>
+                    </div>
+                </div>
+
+                <div class="card" th:if="${o.status.name() == 'COMPLETED' and canReview}">
+                    <h2>评价服务商</h2>
+                    <form method="post" th:action="@{/orders/{no}/review(no=${o.orderNo})}">
+                        <div class="field">
+                            <label>评分</label>
+                            <select name="rating">
+                                <option value="5">5 分 · 非常满意</option>
+                                <option value="4">4 分 · 满意</option>
+                                <option value="3">3 分 · 一般</option>
+                                <option value="2">2 分 · 不满意</option>
+                                <option value="1">1 分 · 很差</option>
+                            </select>
+                        </div>
+                        <div class="field mt12">
+                            <label>评价内容</label>
+                            <textarea name="content" placeholder="说说寄养期间的感受"></textarea>
+                        </div>
+                        <button class="btn primary mt12" type="submit">提交评价</button>
+                    </form>
+                </div>
+
+                <div class="card" th:if="${o.status.name() == 'COMPLETED' and !canReview and !o.reviewed}">
+                    <h2>售后</h2>
+                    <div class="small muted">超过 15 天评价有效期，如有问题可提交售后申请。</div>
+                    <form method="post" th:action="@{/orders/{no}/aftersale(no=${o.orderNo})}" class="mt12">
+                        <div class="field">
+                            <label>售后原因</label>
+                            <textarea name="reason" required placeholder="请描述具体问题"></textarea>
+                        </div>
+                        <button class="btn danger mt12" type="submit">申请售后</button>
+                    </form>
+                </div>
+
+                <div class="card" th:if="${review != null}">
+                    <h2>我的评价</h2>
+                    <div class="stars" th:text="${review.stars}"></div>
+                    <div class="small mt8" th:text="${review.content}"></div>
+                    <div class="small mt8" th:if="${review.reply != null}" style="background:#F7F8FA;border-radius:8px;padding:8px 10px">
+                        <span class="muted">商家回复：</span><span th:text="${review.reply}"></span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>服务商信息</h2>
+                    <div class="small" th:text="${p.name}"></div>
+                    <div class="tiny muted mt8" th:text="'联系人：' + ${p.contact} + ' ' + ${p.phone}"></div>
+                    <div class="tiny muted mt8" th:text="${p.address}"></div>
+                    <div class="tiny mt8" th:if="${o.note != null}" th:text="'我的备注：' + ${o.note}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
+

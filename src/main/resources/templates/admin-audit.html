@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>审核中心 · 宠物寄养平台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-admin">
+<div th:replace="~{frag :: topbar('admin','audit')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('admin','audit')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1>审核中心</h1>
+                <div class="sub">入驻资质、服务商变更、售后仲裁集中处理，审核结果直接回写</div>
+            </div>
+            <div class="right">
+                <span class="badge warn" th:text="'待审 ' + ${#lists.size(providers)}"></span>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <a th:href="@{/admin/audit(type='onboard')}" th:classappend="${type == 'onboard'} ? 'on'">
+                入驻资质<span class="cnt" th:text="${#lists.size(providers)}"></span>
+            </a>
+            <a th:href="@{/admin/audit(type='change')}" th:classappend="${type == 'change'} ? 'on'">服务商变更</a>
+            <a th:href="@{/admin/audit(type='aftersale')}" th:classappend="${type == 'aftersale'} ? 'on'">
+                售后仲裁<span class="cnt" th:text="${orderCount}"></span>
+            </a>
+        </div>
+
+        <div class="grid g2-64" th:if="${type != 'aftersale'}">
+            <div class="card">
+                <h2>待审列表</h2>
+                <div th:each="pv : ${providers}" style="padding:12px 0;border-bottom:1px solid #F5F6F8">
+                    <div class="spread">
+                        <div>
+                            <div class="small"><b th:text="${pv.name}"></b></div>
+                            <div class="tiny muted" th:text="${pv.fosterType} + ' · ' + (${pv.address} ?: '地址未填写')"></div>
+                        </div>
+                        <a class="btn sm" th:classappend="${cur != null and cur.id == pv.id} ? 'primary'"
+                           th:href="@{/admin/audit(pid=${pv.id})}">核验</a>
+                    </div>
+                </div>
+                <div class="empty" th:if="${#lists.isEmpty(providers)}">全部审核完毕</div>
+            </div>
+
+            <div>
+                <div class="card" th:if="${cur == null}">
+                    <h2>材料核验</h2>
+                    <div class="empty">请选择待审服务商</div>
+                </div>
+                <div class="card" th:if="${cur != null}">
+                    <div class="spread">
+                        <h2 style="margin:0" th:text="${cur.name}"></h2>
+                        <span class="badge" th:classappend="${cur.certStatus.badge}" th:text="${cur.certStatus.label}"></span>
+                    </div>
+                    <div class="grid g2 mt12">
+                        <div><div class="tiny muted">寄养方式</div><div class="small mt8" th:text="${cur.fosterType}"></div></div>
+                        <div><div class="tiny muted">联系人</div><div class="small mt8" th:text="${cur.contact} + ' ' + ${cur.phone}"></div></div>
+                        <div><div class="tiny muted">地址</div><div class="small mt8" th:text="${cur.address}"></div></div>
+                        <div><div class="tiny muted">提交时间</div>
+                            <div class="small mt8" th:text="${cur.submittedAt == null} ? '—' : ${#temporals.format(cur.submittedAt, 'yyyy-MM-dd HH:mm')}"></div></div>
+                    </div>
+
+                    <h2 class="mt24">资质材料</h2>
+                    <table class="table">
+                        <thead><tr><th>材料</th><th>颁发机关</th><th>附件</th><th>状态</th></tr></thead>
+                        <tbody>
+                        <tr th:each="l : ${licences}">
+                            <td th:text="${l.name}"></td>
+                            <td class="small muted" th:text="${l.issuer}"></td>
+                            <td>
+                                <a th:if="${l.fileUrl != null}" th:href="@{${l.fileUrl}}" target="_blank">
+                                    <img th:src="@{${l.fileUrl}}" style="width:52px;height:38px;object-fit:cover;border-radius:6px">
+                                </a>
+                                <span class="tiny muted" th:if="${l.fileUrl == null}"
+                                      th:text="${l.status.name() == 'PASS'} ? '纸质材料已核验' : '未上传'">未上传</span>
+                            </td>
+                            <td><span class="badge" th:classappend="${l.status.badge}" th:text="${l.status.label}"></span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                    <form method="post" th:action="@{/admin/audit/{id}/pass(id=${cur.id})}" class="mt16">
+                        <div class="field">
+                            <label>审核意见</label>
+                            <textarea name="opinion" placeholder="通过时记录核验结论；驳回时说明原因"></textarea>
+                        </div>
+                        <div class="row mt12" style="justify-content:flex-end">
+                            <button class="btn primary" type="submit">审核通过</button>
+                        </div>
+                    </form>
+                    <form method="post" th:action="@{/admin/audit/{id}/reject(id=${cur.id})}" class="mt12">
+                        <div class="row" style="gap:8px">
+                            <input type="text" name="opinion" required placeholder="驳回原因（必填，会回写到服务商端）" style="flex:1">
+                            <button class="btn danger" type="submit">驳回</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid g2-64" th:if="${type == 'aftersale'}">
+            <div class="card">
+                <h2>售后工单</h2>
+                <div th:each="o : ${aftersales}" style="padding:12px 0;border-bottom:1px solid #F5F6F8">
+                    <div class="small"><b th:text="${o.orderNo}"></b></div>
+                    <div class="tiny muted" th:text="${o.startDate} + ' 至 ' + ${o.endDate} + ' · ¥' + ${o.total}"></div>
+                    <div class="tiny mt8" style="color:#C0392B" th:text="${o.aftersaleReason}"></div>
+                </div>
+                <div class="empty" th:if="${#lists.isEmpty(aftersales)}">暂无售后工单</div>
+            </div>
+
+            <div class="card">
+                <h2>仲裁处理</h2>
+                <div th:if="${curOrder == null}" class="empty">选择左侧工单后处理</div>
+                <div th:if="${curOrder != null}">
+                    <div class="small">
+                        订单 <b th:text="${curOrder.orderNo}"></b> ·
+                        金额 <span class="price" th:text="'¥' + ${curOrder.total}"></span>
+                    </div>
+                    <div class="tiny muted mt8" th:text="'申请原因：' + ${curOrder.aftersaleReason}"></div>
+                    <form method="post" th:action="@{/admin/aftersale/{no}/close(no=${curOrder.orderNo})}" class="mt16">
+                        <div class="field">
+                            <label>处理结论</label>
+                            <textarea name="result" required placeholder="例如：双方协商退 30% 服务费，已确认"></textarea>
+                        </div>
+                        <button class="btn primary mt12" type="submit">结案</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

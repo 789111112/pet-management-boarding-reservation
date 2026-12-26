@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>统计分析 · 宠物寄养平台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-admin">
+<div th:replace="~{frag :: topbar('admin','stats')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('admin','stats')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1>统计分析</h1>
+                <div class="sub">平台订单趋势、服务结构与本单状态分布</div>
+            </div>
+            <div class="right">
+                <form method="get" th:action="@{/admin/stats}" class="inline-form" style="gap:8px">
+                    <select name="range" style="width:130px">
+                        <option value="30" th:selected="${range == 30}">近 30 天</option>
+                        <option value="90" th:selected="${range == 90}">近 90 天</option>
+                        <option value="365" th:selected="${range == 365}">近一年</option>
+                    </select>
+                    <select name="area" style="width:130px">
+                        <option th:selected="${area == '全部区域'}">全部区域</option>
+                        <option th:selected="${area == '天河区'}">天河区</option>
+                        <option th:selected="${area == '越秀区'}">越秀区</option>
+                        <option th:selected="${area == '海珠区'}">海珠区</option>
+                    </select>
+                    <button class="btn" type="submit">筛选</button>
+                </form>
+                <a class="btn ghost" th:href="@{/admin/stats/export(range=${range})}">导出 CSV</a>
+            </div>
+        </div>
+
+        <div class="grid g4">
+            <div class="kpi"><div class="t">订单总数（筛选区间）</div><div class="v" th:text="${orders}">0</div></div>
+            <div class="kpi"><div class="t">成交额</div><div class="v" th:text="'¥' + ${gmv}">0</div></div>
+            <div class="kpi"><div class="t">在营服务商</div><div class="v" th:text="${approved}">0</div></div>
+            <div class="kpi"><div class="t">待审资质</div><div class="v" th:text="${pendingCount}">0</div></div>
+        </div>
+
+        <div class="grid g2-73 mt16">
+            <div class="card">
+                <h2>按月订单趋势</h2>
+                <div class="row" style="align-items:flex-end;height:220px;gap:18px;padding:0 10px">
+                    <div th:each="t : ${trend}" style="flex:1;text-align:center">
+                        <div class="tiny" th:text="${t.count}" style="color:#5566E8;font-weight:700"></div>
+                        <div th:style="'height:' + ${t.h * 1.4} + 'px;background:linear-gradient(180deg,#8E9BF0,#5566E8);border-radius:8px 8px 0 0;margin:6px 0'"></div>
+                        <div class="tiny muted" th:text="${t.label}"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>服务类型占比</h2>
+                <div th:each="t : ${types}" style="margin-bottom:12px">
+                    <div class="spread small">
+                        <span th:text="${t.name}"></span>
+                        <span class="muted" th:text="${t.pct} + '%（' + ${t.count} + ' 单）'"></span>
+                    </div>
+                    <div style="height:8px;background:#F0F2F5;border-radius:4px;margin-top:6px">
+                        <div th:style="'width:' + ${t.pct} + '%;height:8px;background:#5566E8;border-radius:4px'"></div>
+                    </div>
+                </div>
+                <div class="empty" th:if="${#lists.isEmpty(types)}">暂无数据</div>
+            </div>
+        </div>
+
+        <div class="card mt16">
+            <h2>订单状态分布</h2>
+            <table class="table">
+                <thead><tr><th>状态</th><th class="num">订单数</th><th class="num">占比</th><th style="width:45%">分布</th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${statuses}">
+                    <td th:text="${s.name}"></td>
+                    <td class="num" th:text="${s.count}"></td>
+                    <td class="num" th:text="${s.pct} + '%'"></td>
+                    <td>
+                        <div style="height:8px;background:#F0F2F5;border-radius:4px">
+                            <div th:style="'width:' + ${s.pct} + '%;height:8px;background:#5566E8;border-radius:4px;min-width:2px'"></div>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

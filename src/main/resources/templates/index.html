@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>平台控制台 | 宠物寄养</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            background-color: #f7fff7;
+        }
+        header {
+            background: linear-gradient(90deg, #0984e3, #00cec9);
+            color: white;
+            padding: 18px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-title h2 {
+            font-size: 22px;
+        }
+        .logout-btn {
+            padding: 9px 18px;
+            background: rgba(255,255,255,0.25);
+            border: 1px solid #fff;
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+        .logout-btn:hover {
+            background: white;
+            color: #0984e3;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 36px auto;
+            padding: 0 20px;
+        }
+        .welcome-box {
+            background: linear-gradient(135deg, #ffeaa7, #fab1a0);
+            padding: 28px;
+            border-radius: 20px;
+            color: #2d3436;
+            margin-bottom: 30px;
+        }
+        .welcome-box h3 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px,1fr));
+            gap: 20px;
+        }
+        .card {
+            padding: 26px;
+            border-radius: 20px;
+            color: white;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+            transition: 0.3s;
+            cursor: pointer;
+        }
+        .card:hover {
+            transform: translateY(-6px);
+        }
+        .card h4 {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+        .card p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .c1 {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+        }
+        .c2 {
+            background: linear-gradient(135deg, #55efc4, #00b894);
+        }
+        .c3 {
+            background: linear-gradient(135deg, #fd79a8, #e84393);
+        }
+        .c4 {
+            background: linear-gradient(135deg, #ffeaa7, #fdcb6e);
+            color: #2d3436;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-title">
+        <h2>🐾 全国宠物寄养平台</h2>
+    </div>
+    <form th:action="@{/logout}" method="post">
+        <button class="logout-btn" type="submit">退出登录</button>
+    </form>
+</header>
+
+<div class="container">
+    <div class="welcome-box">
+        <h3>欢迎回来，<span sec:authentication="name"></span></h3>
+        <p>您可以管理寄养订单、宠物信息、商家资料，查看全国寄养资源</p>
+    </div>
+
+    <div class="grid">
+        <div class="card c1">
+            <h4>📋 寄养订单</h4>
+            <p>新增、查看、修改、取消寄养预约</p>
+        </div>
+        <div class="card c2">
+            <h4>🐶 宠物档案</h4>
+            <p>录入宠物信息、疫苗、特殊照料需求</p>
+        </div>
+        <div class="card c3">
+            <h4>🏪 商家管理</h4>
+            <p>宠物店入驻、资质审核、笼位管理</p>
+        </div>
+        <div class="card c4">
+            <h4>📊 平台统计</h4>
+            <p>订单量、区域寄养数据概览</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

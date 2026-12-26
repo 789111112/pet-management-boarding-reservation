@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>预约下单 · 宠物寄养平台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-owner">
+<div th:replace="~{frag :: topbar('owner','orders')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('owner','home')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1>预约下单</h1>
+                <div class="sub">
+                    <span th:text="${p.name}"></span> ·
+                    <span th:text="${sku.name}"></span> ·
+                    <span th:text="'¥' + ${sku.price} + '/天'"></span>
+                </div>
+            </div>
+            <div class="right">
+                <a class="btn" th:href="@{/providers/{id}(id=${p.id})}">返回店铺</a>
+            </div>
+        </div>
+
+        <div class="steps">
+            <div class="st done"><b>1</b>选择服务</div><div class="line"></div>
+            <div class="st" th:classappend="${start != null and end != null} ? 'done'"><b>2</b>选择日期</div>
+            <div class="line"></div>
+            <div class="st"><b>3</b>选择宠物</div>
+            <div class="line"></div>
+            <div class="st"><b>4</b>确认下单</div>
+        </div>
+
+        <div class="grid g2-64">
+            <div class="card">
+                <div class="err" th:if="${error != null}"
+                     style="background:#FFF3F0;color:#D9480F;border-radius:8px;padding:9px 12px;margin-bottom:14px"
+                     th:text="${error}"></div>
+
+                <h2>1　选择寄养日期</h2>
+                <form method="get" th:action="@{/booking/{id}(id=${sku.id})}" id="dateForm">
+                    <div class="grid g2">
+                        <div class="field">
+                            <label>开始日期 <span class="req">*</span></label>
+                            <input type="date" name="start" th:value="${start}" onchange="document.getElementById('dateForm').submit()">
+                        </div>
+                        <div class="field">
+                            <label>结束日期 <span class="req">*</span></label>
+                            <input type="date" name="end" th:value="${end}" onchange="document.getElementById('dateForm').submit()">
+                        </div>
+                    </div>
+                </form>
+
+                <div class="mt12" th:if="${start != null and end != null}">
+                    <span class="badge ok" th:if="${#lists.isEmpty(fullDates)}"
+                          th:text="'区间内均可预约，共 ' + ${days} + ' 天'"></span>
+                    <div th:unless="${#lists.isEmpty(fullDates)}">
+                        <span class="badge err" th:text="'以下日期已约满，请调整：'"></span>
+                        <span class="badge err" th:each="d : ${fullDates}" th:text="${d}"></span>
+                    </div>
+                </div>
+
+                <h2 class="mt24">2　选择寄养宠物</h2>
+                <form method="post" th:action="@{/booking/{id}(id=${sku.id})}" id="submitForm">
+                    <input type="hidden" name="start" th:value="${start}">
+                    <input type="hidden" name="end" th:value="${end}">
+                    <div class="field">
+                        <label>宠物 <span class="req">*</span></label>
+                        <select name="petId" required th:if="${not #lists.isEmpty(pets)}">
+                            <option value="">请选择宠物</option>
+                            <option th:each="pt : ${pets}" th:value="${pt.id}"
+                                    th:text="${pt.name} + '（' + ${pt.breed} + '，' + ${pt.weight} + '）'"></option>
+                        </select>
+                        <div th:if="${#lists.isEmpty(pets)}" class="small muted">
+                            还没有宠物档案，<a th:href="@{/pets}" style="color:var(--c)">先去添加</a>
+                        </div>
+                    </div>
+
+                    <h2 class="mt24">3　补充备注</h2>
+                    <div class="field">
+                        <label>给服务商的说明</label>
+                        <textarea name="note" placeholder="例如：每天需要发一次照片；对鸡肉过敏"></textarea>
+                    </div>
+
+                    <div class="mt16 row" style="justify-content:flex-end">
+                        <a class="btn" th:href="@{/providers/{id}(id=${p.id})}">再看看</a>
+                        <button class="btn primary" type="submit"
+                                th:disabled="${start == null or end == null or days == 0}">提交订单</button>
+                    </div>
+                </form>
+            </div>
+
+            <div>
+                <div class="card">
+                    <h2>费用明细</h2>
+                    <div class="spread small" style="padding:6px 0">
+                        <span class="muted">单价</span><span th:text="'¥' + ${sku.price} + ' / 天'"></span>
+                    </div>
+                    <div class="spread small" style="padding:6px 0">
+                        <span class="muted">寄养天数</span><span th:text="${days} + ' 天'"></span>
+                    </div>
+                    <div class="spread" style="padding:10px 0;border-top:1px solid #F0F2F5;margin-top:6px">
+                        <span class="muted small">合计</span>
+                        <span class="price" style="font-size:22px" th:text="'¥' + ${total}"></span>
+                    </div>
+                    <div class="tiny muted">费用在服务商接单后支付，未接单前可随时取消。</div>
+                </div>
+
+                <div class="card">
+                    <h2>下单之后</h2>
+                    <div class="tl">
+                        <div class="it"><div class="d">提交订单</div><div class="c">订单进入「待确认」，服务商收到站内消息与短信通知。</div></div>
+                        <div class="it"><div class="d">服务商同意</div><div class="c">订单转为「待支付」，宠主收到支付提醒。</div></div>
+                        <div class="it"><div class="d">完成支付</div><div class="c">订单转为「寄养进行中」，服务商开始每日填写寄养日志。</div></div>
+                        <div class="it"><div class="d">交接完成</div><div class="c">订单转为「已完成」，15 天内可评价或申请售后。</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

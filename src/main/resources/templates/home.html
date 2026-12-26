@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>前台首页 · 宠物寄养平台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-owner">
+<div th:replace="~{frag :: topbar('owner','home')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('owner','home')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1>找附近可靠的寄养</h1>
+                <div class="sub">
+                    我的宠物 <th:block th:text="${petCount}">0</th:block> 只 ·
+                    进行中寄养 <th:block th:text="${ongoingCount}">0</th:block> 单 ·
+                    共 <th:block th:text="${total}">0</th:block> 家服务商符合条件
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <form method="get" th:action="@{/home}" class="inline-form" style="gap:12px;flex-wrap:wrap">
+                <div class="field" style="flex:1;min-width:220px">
+                    <label>关键词</label>
+                    <input type="text" name="keyword" th:value="${keyword}" placeholder="服务商名称或地址">
+                </div>
+                <div class="field" style="width:150px">
+                    <label>接待类型</label>
+                    <select name="petType">
+                        <option value="">全部</option>
+                        <option value="猫" th:selected="${petType == '猫'}">猫</option>
+                        <option value="小型犬" th:selected="${petType == '小型犬'}">小型犬</option>
+                        <option value="中大型犬" th:selected="${petType == '中大型犬'}">中大型犬</option>
+                    </select>
+                </div>
+                <div class="field" style="width:150px">
+                    <label>价格上限（元/天）</label>
+                    <select name="maxPrice">
+                        <option value="">不限</option>
+                        <option value="60" th:selected="${maxPrice != null and maxPrice == 60}">60 以内</option>
+                        <option value="80" th:selected="${maxPrice != null and maxPrice == 80}">80 以内</option>
+                        <option value="120" th:selected="${maxPrice != null and maxPrice == 120}">120 以内</option>
+                    </select>
+                </div>
+                <div class="field" style="width:160px">
+                    <label>排序</label>
+                    <select name="sort">
+                        <option value="distance" th:selected="${sort == 'distance'}">距离最近</option>
+                        <option value="price" th:selected="${sort == 'price'}">价格最低</option>
+                        <option value="rating" th:selected="${sort == 'rating'}">评分最高</option>
+                    </select>
+                </div>
+                <button class="btn primary" type="submit">搜索</button>
+                <a class="btn" th:href="@{/home}">重置</a>
+            </form>
+
+            <div class="spread mt12" style="align-items:center">
+                <span class="tiny muted" th:text="${located}
+                        ? '已按你的位置计算直线距离'
+                        : '暂未获取你的位置，距离按广州天河中心估算'">距离口径</span>
+                <span class="row" style="gap:8px">
+                    <button class="btn sm" type="button" id="useLoc">使用我的位置</button>
+                    <form method="post" th:action="@{/location/clear}" th:if="${located}" style="margin:0">
+                        <button class="btn sm ghost" type="submit">清除定位</button>
+                    </form>
+                </span>
+            </div>
+            <div class="row mt12" style="flex-wrap:wrap" th:if="${keyword != null or petType != null or maxPrice != null}">
+                <span class="tiny muted">已选条件：</span>
+                <span class="chip" th:if="${keyword != null}">
+                    关键词：<b th:text="${keyword}"></b>
+                    <a th:href="@{/home(petType=${petType},maxPrice=${maxPrice},sort=${sort})}">×</a>
+                </span>
+                <span class="chip" th:if="${petType != null}">
+                    类型：<b th:text="${petType}"></b>
+                    <a th:href="@{/home(keyword=${keyword},maxPrice=${maxPrice},sort=${sort})}">×</a>
+                </span>
+                <span class="chip" th:if="${maxPrice != null}">
+                    价格：<b th:text="${maxPrice} + ' 元以内'"></b>
+                    <a th:href="@{/home(keyword=${keyword},petType=${petType},sort=${sort})}">×</a>
+                </span>
+            </div>
+        </div>
+
+        <div class="plist mt16" th:if="${not #lists.isEmpty(items)}">
+            <div class="pcard" th:each="it : ${items}">
+                <div class="cover" th:text="${it.p.coverText}">
+                    <form method="post" th:action="@{/favorites/{id}/toggle(id=${it.p.id})}" style="margin:0">
+                        <button class="fav" th:classappend="${it.fav} ? 'on'" type="submit" title="收藏">★</button>
+                    </form>
+                </div>
+                <div class="body">
+                    <div class="nm">
+                        <span th:text="${it.p.name}">服务商</span>
+                        <span class="badge ok" th:if="${it.p.certStatus.name() == 'PASS'}">已认证</span>
+                    </div>
+                    <div class="meta">
+                        <span class="stars">★★★★★ <b style="color:#3F4753" th:text="${it.p.rating}">4.9</b></span>
+                        <span th:text="${it.p.reviewCount} + ' 条评价'"></span>
+                        <span th:text="${it.distText}">1.2 km</span>
+                    </div>
+                    <div class="tags">
+                        <span class="badge" th:text="${it.p.fosterType}"></span>
+                        <span class="badge" th:each="t : ${it.types}" th:text="${t}"></span>
+                    </div>
+                    <div class="foot">
+                        <div><span class="muted small">起价</span> <span class="price" th:text="'¥' + ${it.from} + '/天'"></span></div>
+                        <a class="btn ghost sm" th:href="@{/providers/{id}(id=${it.p.id})}">查看详情</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="empty" th:if="${#lists.isEmpty(items)}">
+            没有符合条件的服务商，试试放宽筛选条件
+            <div><a class="btn ghost" th:href="@{/home}">清除筛选</a></div>
+        </div>
+
+        <div class="row mt16" style="justify-content:center" th:if="${pages > 1}">
+            <a class="btn sm" th:href="@{/home(keyword=${keyword},petType=${petType},maxPrice=${maxPrice},sort=${sort},page=${page - 1})}"
+               th:if="${page > 0}">上一页</a>
+            <span class="small muted" th:text="${page + 1} + ' / ' + ${pages}"></span>
+            <a class="btn sm" th:href="@{/home(keyword=${keyword},petType=${petType},maxPrice=${maxPrice},sort=${sort},page=${page + 1})}"
+               th:if="${page + 1 < pages}">下一页</a>
+        </div>
+    </div>
+</div>
+<script th:inline="javascript">
+    const csrfToken = /*[[${csrfToken}]]*/ '';
+    const locBtn = document.getElementById('useLoc');
+    if (locBtn) {
+        locBtn.addEventListener('click', function () {
+            if (!navigator.geolocation) {
+                alert('当前浏览器不支持定位，继续按广州天河中心估算距离');
+                return;
+            }
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = '定位中…';
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                fetch('/location', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: 'lat=' + pos.coords.latitude + '&lng=' + pos.coords.longitude + '&_csrf=' + encodeURIComponent(csrfToken)
+                }).then(function (r) { return r.text(); }).then(function (t) {
+                    if (t === 'ok') {
+                        location.reload();
+                    } else {
+                        btn.disabled = false;
+                        btn.textContent = '使用我的位置';
+                        alert('定位数据无效，请重试');
+                    }
+                });
+            }, function (err) {
+                btn.disabled = false;
+                btn.textContent = '使用我的位置';
+                alert('定位失败：' + (err.message || '未授权或超时') + '，当前按广州天河中心估算距离');
+            }, {enableHighAccuracy: false, timeout: 8000, maximumAge: 600000});
+        });
+    }
+</script>
+</body>
+</html>

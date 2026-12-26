@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<div th:fragment="topbar(role, active)" class="topbar">
+    <div class="brand"><span class="dot"></span>宠物寄养平台</div>
+
+    <nav class="topnav" th:if="${role == 'owner'}">
+        <a th:href="@{/home}" th:classappend="${active == 'home'} ? 'on'">前台首页</a>
+        <a th:href="@{/orders}" th:classappend="${active == 'orders'} ? 'on'">我的订单</a>
+        <a th:href="@{/pets}" th:classappend="${active == 'pets'} ? 'on'">我的宠物</a>
+    </nav>
+
+    <nav class="topnav" th:if="${role == 'shop'}">
+        <a th:href="@{/shop}" th:classappend="${active == 'shop'} ? 'on'">工作台</a>
+        <a th:href="@{/shop/onboard}" th:classappend="${active == 'onboard'} ? 'on'">我的店铺</a>
+        <a th:href="@{/shop/sku}" th:classappend="${active == 'sku'} ? 'on'">资质与定价</a>
+    </nav>
+
+    <nav class="topnav" th:if="${role == 'admin'}">
+        <a th:href="@{/admin/audit}" th:classappend="${active == 'audit'} ? 'on'">审核中心</a>
+        <a th:href="@{/admin/stats}" th:classappend="${active == 'stats'} ? 'on'">统计分析</a>
+    </nav>
+
+    <div class="right">
+        <span sec:authorize="isAuthenticated()" sec:authentication="name"></span>
+        <div class="avatar" th:text="${role == 'shop'} ? '店' : (${role == 'admin'} ? '管' : '叶')"></div>
+        <form th:action="@{/logout}" method="post" style="margin:0">
+            <button class="btn text" type="submit">退出</button>
+        </form>
+    </div>
+</div>
+
+<div th:fragment="side(role, active)" class="side">
+    <div th:if="${role == 'shop'}">
+        <div class="grp">经营</div>
+        <a th:href="@{/shop}" th:classappend="${active == 'shop'} ? 'on'">工作台</a>
+        <a th:href="@{/shop/fulfill}" th:classappend="${active == 'fulfill'} ? 'on'">订单处理</a>
+        <a th:href="@{/shop/fulfill}" th:classappend="${active == 'log'} ? 'on'">寄养日志</a>
+        <div class="grp">服务管理</div>
+        <a th:href="@{/shop/onboard}" th:classappend="${active == 'onboard'} ? 'on'">店铺资料</a>
+        <a th:href="@{/shop/onboard}" th:classappend="${active == 'licence'} ? 'on'">资质管理</a>
+        <a th:href="@{/shop/sku}" th:classappend="${active == 'sku'} ? 'on'">SKU 管理</a>
+        <a th:href="@{/shop/sku}" th:classappend="${active == 'calendar'} ? 'on'">接单日历</a>
+        <div class="grp">资金</div>
+        <a th:href="@{/shop}" th:classappend="${active == 'cash'} ? 'on'">结算与提现</a>
+        <a th:href="@{/shop}" th:classappend="${active == 'review'} ? 'on'">评价回复</a>
+    </div>
+    <div th:if="${role == 'admin'}">
+        <div class="grp">平台运营</div>
+        <a th:href="@{/admin/audit}" th:classappend="${active == 'audit'} ? 'on'">审核中心</a>
+        <a th:href="@{/admin/stats}" th:classappend="${active == 'stats'} ? 'on'">统计大屏</a>
+    </div>
+    <div th:if="${role == 'owner'}">
+        <div class="grp">我的</div>
+        <a th:href="@{/home}" th:classappend="${active == 'home'} ? 'on'">找服务商</a>
+        <a th:href="@{/orders}" th:classappend="${active == 'orders'} ? 'on'">我的订单</a>
+        <a th:href="@{/pets}" th:classappend="${active == 'pets'} ? 'on'">宠物档案</a>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>宠物档案 · 宠物寄养平台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-owner">
+<div th:replace="~{frag :: topbar('owner','pets')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('owner','pets')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1>宠物档案</h1>
+                <div class="sub">档案用于预约下单与寄养履约，体重、疫苗、忌口为必填项</div>
+            </div>
+            <div class="right"><span class="badge role" th:text="'共 ' + ${#lists.size(pets)} + ' 只宠物'"></span></div>
+        </div>
+
+        <div class="grid g2-64">
+            <div>
+                <div class="plist" style="grid-template-columns:1fr 1fr">
+                    <div class="pcard" th:each="pt : ${pets}">
+                        <div class="cover" style="height:104px"
+                             th:text="${pt.name} + ' · ' + ${pt.breed}">宠物</div>
+                        <div class="body">
+                            <div class="nm" th:text="${pt.name}"></div>
+                            <div class="meta">
+                                <span th:text="${pt.breed}"></span>
+                                <span th:text="${pt.ageText}"></span>
+                                <span th:text="${pt.weight}"></span>
+                            </div>
+                            <div class="tags">
+                                <span class="badge" th:classappend="${pt.vaccinated} ? 'ok' : 'err'"
+                                      th:text="${pt.vaccinated} ? '疫苗已接种' : '疫苗未登记'"></span>
+                                <span class="badge" th:text="${pt.personality}"></span>
+                            </div>
+                            <div class="tiny muted" th:text="'忌口：' + ${pt.taboo}"></div>
+                            <div class="foot">
+                                <a class="btn sm" th:href="@{/pets(edit=${pt.id})}">编辑</a>
+                                <form method="post" th:action="@{/pets/{id}/delete(id=${pt.id})}" style="margin:0"
+                                      onsubmit="return confirm('确认删除该宠物档案？')">
+                                    <button class="btn sm danger" type="submit">删除</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="empty" th:if="${#lists.isEmpty(pets)}">
+                    还没有宠物档案，先在右侧新增一只
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 th:text="${editing != null} ? '编辑宠物' : '新增宠物'">新增宠物</h2>
+                <form method="post" th:action="@{/pets/save}">
+                    <input type="hidden" name="id" th:if="${editing != null}" th:value="${editing.id}">
+                    <div class="grid g2">
+                        <div class="field">
+                            <label>昵称 <span class="req">*</span></label>
+                            <input type="text" name="name" required th:value="${editing != null} ? ${editing.name} : ''">
+                        </div>
+                        <div class="field">
+                            <label>品种</label>
+                            <input type="text" name="breed" th:value="${editing != null} ? ${editing.breed} : ''" placeholder="英短蓝白">
+                        </div>
+                        <div class="field">
+                            <label>年龄</label>
+                            <input type="text" name="ageText" th:value="${editing != null} ? ${editing.ageText} : ''" placeholder="2 岁">
+                        </div>
+                        <div class="field">
+                            <label>体重 <span class="req">*</span></label>
+                            <input type="text" name="weight" th:value="${editing != null} ? ${editing.weight} : ''" placeholder="4.2 kg">
+                        </div>
+                    </div>
+                    <div class="field mt12">
+                        <label>性格</label>
+                        <input type="text" name="personality" th:value="${editing != null} ? ${editing.personality} : ''" placeholder="亲人、怕生">
+                    </div>
+                    <div class="field mt12">
+                        <label>饮食禁忌</label>
+                        <input type="text" name="taboo" th:value="${editing != null} ? ${editing.taboo} : ''" placeholder="无 / 对鸡肉过敏">
+                    </div>
+                    <div class="field mt12">
+                        <label>疫苗</label>
+                        <label class="small" style="display:flex;gap:8px;align-items:center;color:#5B626B">
+                            <input type="checkbox" name="vaccinated" value="true" style="width:auto;height:auto"
+                                   th:checked="${editing != null and editing.vaccinated}"> 已完成疫苗接种
+                        </label>
+                    </div>
+                    <div class="row mt16" style="justify-content:flex-end">
+                        <a class="btn" th:href="@{/pets}" th:if="${editing != null}">取消编辑</a>
+                        <button class="btn primary" type="submit">保存档案</button>
+                    </div>
+                    <div class="tiny muted mt12">照片上传接口已预留，当前演示环境仅保存档案字段。</div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

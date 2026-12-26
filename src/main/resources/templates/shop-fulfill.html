@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>订单处理与寄养日志 · 宠物寄养平台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-shop">
+<div th:replace="~{frag :: topbar('shop','fulfill')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('shop','fulfill')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1>订单处理与寄养日志</h1>
+                <div class="sub">同意或拒绝预约在此完成，履约期间每日更新日志</div>
+            </div>
+            <div class="right">
+                <span class="badge warn" th:text="'待处理 ' + ${#lists.size(pending)}"></span>
+                <span class="badge ok" th:text="'进行中 ' + ${#lists.size(ongoing)}"></span>
+            </div>
+        </div>
+
+        <div class="err" th:if="${param.error}"
+             style="background:#FFF3F0;color:#D9480F;border-radius:8px;padding:9px 12px;margin-bottom:14px">
+            操作未完成，请检查必填内容（拒绝需填写原因，图片需符合格式与体积要求）
+        </div>
+
+        <div class="grid g2-64">
+            <div class="card">
+                <h2>待处理预约</h2>
+                <table class="table" th:if="${not #lists.isEmpty(pending)}">
+                    <thead><tr><th>订单号</th><th>寄养时间</th><th class="num">金额</th><th></th></tr></thead>
+                    <tbody>
+                    <tr th:each="o : ${pending}">
+                        <td th:text="${o.orderNo}"></td>
+                        <td class="small" th:text="${o.startDate} + ' 至 ' + ${o.endDate}"></td>
+                        <td class="num price" th:text="'¥' + ${o.total}"></td>
+                        <td><a class="btn sm primary" th:href="@{/shop/fulfill(orderNo=${o.orderNo})}">去处理</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="empty" th:if="${#lists.isEmpty(pending)}">暂无待处理预约</div>
+
+                <h2 class="mt24">进行中订单</h2>
+                <table class="table" th:if="${not #lists.isEmpty(ongoing)}">
+                    <thead><tr><th>订单号</th><th>寄养时间</th><th></th></tr></thead>
+                    <tbody>
+                    <tr th:each="o : ${ongoing}">
+                        <td th:text="${o.orderNo}"></td>
+                        <td class="small" th:text="${o.startDate} + ' 至 ' + ${o.endDate}"></td>
+                        <td><a class="btn sm" th:href="@{/shop/fulfill(orderNo=${o.orderNo})}">写日志</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="empty" th:if="${#lists.isEmpty(ongoing)}">暂无进行中订单</div>
+            </div>
+
+            <div>
+                <div class="card" th:if="${cur == null}">
+                    <h2>预约详情</h2>
+                    <div class="empty">请选择左侧订单</div>
+                </div>
+
+                <div class="card" th:if="${cur != null}">
+                    <div class="spread">
+                        <h2 style="margin:0" th:text="'预约详情 · ' + ${cur.orderNo}"></h2>
+                        <span class="badge" th:classappend="${cur.statusBadge}" th:text="${cur.statusLabel}"></span>
+                    </div>
+                    <div class="grid g2 mt12">
+                        <div>
+                            <div class="tiny muted">宠物档案</div>
+                            <div class="small mt8" th:text="${pet != null} ? ${pet.name} + ' · ' + ${pet.breed} : '—'"></div>
+                            <div class="tiny muted" th:text="${pet != null} ? '体重 ' + ${pet.weight} + ' · ' + (${pet.personality}) : ''"></div>
+                            <div class="tiny" th:if="${pet != null}" style="color:#C0392B" th:text="'忌口：' + ${pet.taboo}"></div>
+                        </div>
+                        <div>
+                            <div class="tiny muted">金额</div>
+                            <div class="price mt8" th:text="'¥' + ${cur.total}"></div>
+                            <div class="tiny muted" th:text="${cur.days} + ' 天 × ¥' + ${cur.unitPrice}"></div>
+                        </div>
+                        <div>
+                            <div class="tiny muted">寄养时间</div>
+                            <div class="small mt8" th:text="${cur.startDate} + ' 至 ' + ${cur.endDate}"></div>
+                        </div>
+                        <div>
+                            <div class="tiny muted">服务</div>
+                            <div class="small mt8" th:text="${sku != null} ? ${sku.name} : '—'"></div>
+                        </div>
+                    </div>
+                    <div class="tiny mt12" th:if="${cur.note != null}" style="background:#F7F8FA;border-radius:8px;padding:9px 10px">
+                        宠主备注：<span th:text="${cur.note}"></span>
+                    </div>
+
+                    <div class="row mt16" th:if="${cur.status.name() == 'PENDING_CONFIRM'}">
+                        <form method="post" th:action="@{/shop/fulfill/{no}/accept(no=${cur.orderNo})}" style="margin:0">
+                            <button class="btn primary" type="submit">同意接单</button>
+                        </form>
+                        <form method="post" th:action="@{/shop/fulfill/{no}/reject(no=${cur.orderNo})}"
+                              class="row" style="gap:8px;margin:0;flex:1">
+                            <input type="text" name="reason" placeholder="拒绝原因（必填）" style="flex:1">
+                            <button class="btn danger" type="submit">拒绝</button>
+                        </form>
+                    </div>
+                    <div class="tiny mt12" th:if="${cur.status.name() == 'REJECTED'}" th:text="'拒绝原因：' + ${cur.rejectReason}"></div>
+                </div>
+
+                <div class="card" th:if="${cur != null and (cur.status.name() == 'ONGOING' or cur.status.name() == 'COMPLETED')}">
+                    <h2>填写今日日志</h2>
+                    <form method="post" th:action="@{/shop/fulfill/{no}/log(no=${cur.orderNo})}" enctype="multipart/form-data">
+                        <div class="field">
+                            <label>今日情况 <span class="req">*</span></label>
+                            <textarea name="content" required placeholder="进食、排便、精神状态、互动情况"></textarea>
+                        </div>
+                        <div class="field mt12">
+                            <label>图片（最多 9 张，单张 ≤ 10MB）</label>
+                            <input type="file" name="images" multiple accept=".jpg,.jpeg,.png,.webp">
+                        </div>
+                        <button class="btn primary mt12" type="submit">发布日志</button>
+                    </form>
+                </div>
+
+                <div class="card" th:if="${cur != null and not #lists.isEmpty(logs)}">
+                    <h2>历史日志</h2>
+                    <div class="tl">
+                        <div class="it" th:each="lg : ${logs}">
+                            <div class="d" th:text="${lg.logDate}"></div>
+                            <div class="c" th:text="${lg.content}"></div>
+                            <div class="row mt8" th:if="${lg.images != null}">
+                                <th:block th:each="im : ${lg.imageList}">
+                                    <img th:src="@{${im}}" style="width:72px;height:72px;object-fit:cover;border-radius:8px">
+                                </th:block>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
+

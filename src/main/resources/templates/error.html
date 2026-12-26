@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'出错了 · ' + ${status}">出错了</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-owner">
+<div class="login-wrap">
+    <div class="login-card" style="max-width:520px;text-align:center;padding:44px 36px">
+        <div style="font-size:44px;font-weight:800;color:#FF7A45" th:text="${status}">404</div>
+        <h1 style="font-size:20px;margin:10px 0 6px" th:text="${error}">页面不存在</h1>
+        <div class="tiny muted" th:text="${message}"></div>
+        <div class="row mt16" style="justify-content:center">
+            <a class="btn ghost" href="/login">返回登录</a>
+            <a class="btn primary" href="javascript:history.back()">返回上一页</a>
+        </div>
+        <div class="tiny muted mt16">宠物寄养平台 · 课程演示系统</div>
+    </div>
+</div>
+</body>
+</html>

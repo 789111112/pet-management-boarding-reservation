@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>我的订单 · 宠物寄养平台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="r-owner">
+<div th:replace="~{frag :: topbar('owner','orders')}"></div>
+<div class="shell">
+    <div th:replace="~{frag :: side('owner','orders')}"></div>
+    <div class="main">
+        <div class="pagehead">
+            <div>
+                <h1>我的订单</h1>
+                <div class="sub">共 <span th:text="${total}">0</span> 单，按状态筛选后可查看寄养日志与售后</div>
+            </div>
+            <div class="right">
+                <form method="get" th:action="@{/orders}" class="inline-form" style="gap:8px">
+                    <input type="hidden" name="status" th:value="${status}">
+                    <input type="text" name="kw" th:value="${kw}" placeholder="订单号" style="width:200px">
+                    <button class="btn" type="submit">搜索</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <a th:href="@{/orders}" th:classappend="${status == null or status == ''} ? 'on'">
+                全部<span class="cnt" th:text="${total}"></span>
+            </a>
+            <a th:each="st : ${statuses}"
+               th:href="@{/orders(status=${st.name()})}"
+               th:classappend="${status == st.name()} ? 'on'">
+                <span th:text="${st.label}"></span>
+                <span class="cnt" th:text="${counts[st.name()]}"></span>
+            </a>
+        </div>
+
+        <div th:each="o : ${orders}" class="card" style="margin-bottom:12px">
+            <div class="spread">
+                <div class="row">
+                    <span class="badge" th:classappend="${o.statusBadge}" th:text="${o.statusLabel}"></span>
+                    <span class="tiny muted" th:text="'订单号 ' + ${o.orderNo}"></span>
+                </div>
+                <span class="tiny muted" th:text="${#temporals.format(o.createdAt, 'yyyy-MM-dd HH:mm')}"></span>
+            </div>
+            <div class="grid g4 mt12">
+                <div>
+                    <div class="tiny muted">寄养时间</div>
+                    <div class="small" th:text="${o.startDate} + ' 至 ' + ${o.endDate} + '（' + ${o.days} + ' 天）'"></div>
+                </div>
+                <div>
+                    <div class="tiny muted">宠物</div>
+                    <div class="small" th:text="${petNames[o.petId]}"></div>
+                </div>
+                <div>
+                    <div class="tiny muted">金额</div>
+                    <div class="price" th:text="'¥' + ${o.total}"></div>
+                </div>
+                <div style="text-align:right">
+                    <a class="btn sm" th:href="@{/orders/{no}(no=${o.orderNo})}">查看详情</a>
+                    <form method="post" th:action="@{/orders/{no}/pay(no=${o.orderNo})}" style="display:inline;margin:0"
+                          th:if="${o.status.name() == 'PENDING_PAY'}">
+                        <button class="btn sm primary" type="submit">去支付</button>
+                    </form>
+                </div>
+            </div>
+            <div class="tiny mt8" th:if="${o.rejectReason != null}" style="color:#C0392B"
+                 th:text="'拒绝原因：' + ${o.rejectReason}"></div>
+        </div>
+
+        <div class="empty" th:if="${#lists.isEmpty(orders)}">
+            当前筛选下没有订单
+            <div><a class="btn ghost" th:href="@{/home}">去找服务商</a></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

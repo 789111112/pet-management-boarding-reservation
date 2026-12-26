@@ -1,6 +1,32 @@
+# Compiled class file
+*.class
+
+# Log file
+*.log
+*.err
+
+# BlueJ files
+*.ctxt
+
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# Package Files #
+*.jar
+# Maven Wrapper 需要随源码提交
+!/.mvn/wrapper/maven-wrapper.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# virtual machine crash logs
+hs_err_pid*
+
 HELP.md
 target/
-.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 
@@ -31,3 +57,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### 运行产物 ###
+uploads/
+logs/

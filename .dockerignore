@@ -1,0 +1,7 @@
+target/
+.git/
+uploads/
+*.log
+*.err
+.idea/
+.vscode/
